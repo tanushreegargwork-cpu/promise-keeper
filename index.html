@@ -1,0 +1,714 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Promise Keeper — every promise in the room, with a date on it</title>
+<style>
+  :root{
+    --paper:#f7f4ef; --card:#fff; --ink:#1b1f24; --ink-soft:#525b66; --ink-faint:#8b939d;
+    --rule:#e2ddd4; --rule-strong:#cfc8bc;
+    --wine:#7a3b2e; --wine-bg:#f6eae6; --wine-bd:#e6cdc4;
+    --need:#9a5b12; --need-bg:#fbf1e2; --need-bd:#eddcc0;
+    --ready:#2f5d50; --ready-bg:#eef5f2; --ready-bd:#cfe2da;
+    --chased:#5c646e; --chased-bg:#f0eeea; --chased-bd:#dcd6cc;
+    --left:#6b6560; --left-bg:#f2efea; --left-bd:#ded8cf;
+    --serif:Georgia,"Iowan Old Style","Times New Roman",serif;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 24px 70px}
+
+  header.top{border-bottom:1px solid var(--rule-strong);background:var(--paper);position:sticky;top:0;z-index:30}
+  .top-inner{max-width:1180px;margin:0 auto;padding:13px 24px;display:flex;align-items:center;gap:13px;flex-wrap:wrap}
+  .mark{width:32px;height:32px;flex:0 0 32px}
+  .brand{display:flex;flex-direction:column;line-height:1.15}
+  .brand b{font-family:var(--serif);font-size:19px;font-weight:700;letter-spacing:-.2px}
+  .brand span{font-size:10.5px;color:var(--ink-faint);letter-spacing:.14em;text-transform:uppercase}
+  .top-right{margin-left:auto;display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+  .badge{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft);border:1px solid var(--rule-strong);border-radius:999px;padding:5px 11px;background:#fff;white-space:nowrap}
+  .badge.demo{color:#7a4b0a;border-color:#e5d3b3;background:#fdf6ea}
+  .ghost-btn{font:inherit;font-size:13px;color:var(--ink-soft);background:#fff;border:1px solid var(--rule-strong);border-radius:8px;padding:7px 12px;cursor:pointer}
+  .ghost-btn:hover{border-color:var(--ink-faint);color:var(--ink)}
+  .ghost-btn:focus-visible,.btn:focus-visible,textarea:focus-visible{outline:2px solid var(--wine);outline-offset:2px}
+
+  .intro{padding:26px 0 16px;display:grid;grid-template-columns:1.5fr .9fr;gap:32px;align-items:end}
+  .intro h1{font-family:var(--serif);font-weight:700;font-size:clamp(26px,3.7vw,38px);line-height:1.1;margin:0 0 11px;letter-spacing:-.4px}
+  .intro p{margin:0;color:var(--ink-soft);font-size:15.5px;max-width:60ch}
+  .intro .meta{font-size:12.5px;color:var(--ink-faint);line-height:1.95}
+  .intro .meta b{color:var(--ink-soft);font-weight:600}
+  .kicker{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--wine);font-weight:700;margin-bottom:9px}
+
+  .how{border:1px solid var(--rule-strong);border-radius:12px;background:#fffdfa;margin:6px 0 22px}
+  .how-head{display:flex;align-items:center;gap:12px;padding:14px 16px;cursor:pointer;user-select:none}
+  .how-head b{font-family:var(--serif);font-size:17px}
+  .how-head span{font-size:12.5px;color:var(--ink-faint)}
+  .how-head .chev{white-space:nowrap;margin-left:auto;font-size:12px;color:var(--ink-soft);border:1px solid var(--rule-strong);border-radius:999px;padding:3px 9px;background:#fff}
+  .how-body{display:none;padding:2px 18px 18px;border-top:1px solid var(--rule)}
+  .how.open .how-body{display:block}
+  .how-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 26px;margin-top:12px}
+  .how-part{padding:9px 0;border-bottom:1px solid var(--rule)}
+  .how-part:last-child{border-bottom:0}
+  .how-part h4{margin:0 0 3px;font-size:13px;letter-spacing:.02em}
+  .how-part h4 i{font-style:normal;color:var(--wine);font-weight:700;margin-right:6px}
+  .how-part p{margin:0;font-size:13px;color:var(--ink-soft);line-height:1.55}
+  .how-note{margin-top:12px;font-size:12.5px;color:var(--ink-faint);border-left:2px solid var(--rule-strong);padding-left:11px}
+
+  .intake{display:grid;grid-template-columns:1.15fr 1fr;gap:16px}
+  .box{background:var(--card);border:1px solid var(--rule-strong);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+  .box-top{display:flex;align-items:baseline;gap:9px;padding:11px 14px 9px;border-bottom:1px solid var(--rule);background:#fffdfa}
+  .box-top h3{margin:0;font-size:13.5px;letter-spacing:.01em}
+  .box-top .hint{margin-left:auto;font-size:11.5px;color:var(--ink-faint)}
+  .srcpill{font-size:9px;letter-spacing:.07em;text-transform:uppercase;padding:2px 6px;border-radius:4px;font-weight:700}
+  .srcpill.m{color:var(--ready);background:var(--ready-bg);border:1px solid var(--ready-bd)}
+  .srcpill.t{color:#17695a;background:#e7f4f0;border:1px solid #c9e4dc}
+  textarea{width:100%;flex:1;min-height:210px;border:0;resize:vertical;padding:13px 14px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.72;color:var(--ink);background:#fff}
+  textarea:focus{outline:none;background:#fffefb}
+  .bar{display:flex;align-items:center;gap:10px;padding:14px 2px 6px;flex-wrap:wrap}
+  .btn{font:inherit;font-size:14px;font-weight:600;border-radius:9px;padding:10px 16px;cursor:pointer;border:1px solid var(--wine);background:var(--wine);color:#fff}
+  .btn:hover{background:#683126;border-color:#683126}
+  .bar .ghost-btn{padding:9px 13px}
+  .bar .note{margin-left:auto;font-size:12.5px;color:var(--ink-faint)}
+
+  .stats{display:flex;gap:0;border:1px solid var(--rule-strong);border-radius:12px;overflow:hidden;margin:18px 0 20px;background:#fffdfa}
+  .stat{flex:1;padding:12px 16px;border-right:1px solid var(--rule)}
+  .stat:last-child{border-right:0}
+  .stat b{display:block;font-family:var(--serif);font-size:26px;line-height:1.1}
+  .stat span{font-size:11px;letter-spacing:.11em;text-transform:uppercase;color:var(--ink-faint)}
+  .stat.need b{color:var(--need)}
+  .stat.left b{color:var(--left)}
+
+  .board{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;align-items:start}
+  .col{background:#faf8f3;border:1px solid var(--rule);border-radius:12px;padding:11px;min-height:120px}
+  .col-head{display:flex;align-items:center;gap:8px;padding:2px 4px 10px}
+  .col-head h2{margin:0;font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft)}
+  .col-head .n{margin-left:auto;font-size:11.5px;color:var(--ink-faint);border:1px solid var(--rule-strong);background:#fff;border-radius:999px;padding:1px 8px}
+  .col.need{border-color:var(--need-bd);background:#fdf7ec}
+  .col.need .col-head h2{color:var(--need)}
+  .col.ready{border-color:var(--ready-bd);background:#f2f8f5}
+  .col.ready .col-head h2{color:var(--ready)}
+  .empty{font-size:12.5px;color:var(--ink-faint);padding:8px 5px 14px;line-height:1.55}
+
+  .card{background:var(--card);border:1px solid var(--rule-strong);border-radius:10px;padding:13px 13px 11px;margin-bottom:10px;position:relative}
+  .card.was-chased{background:#fbfaf7;padding-top:34px}
+  .card .who{display:flex;align-items:center;gap:7px;margin-bottom:7px;flex-wrap:wrap}
+  .avatar{width:24px;height:24px;border-radius:50%;background:var(--wine-bg);color:var(--wine);border:1px solid var(--wine-bd);font-size:10.5px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:0 0 24px;letter-spacing:.02em}
+  .who b{font-size:13.5px}
+  .who .when{font-size:11px;color:var(--ink-faint)}
+  .tag{font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;font-weight:700;padding:2px 7px;border-radius:4px;white-space:nowrap}
+  .tag.dated{color:var(--ready);background:var(--ready-bg);border:1px solid var(--ready-bd)}
+  .tag.undated{color:var(--need);background:var(--need-bg);border:1px solid var(--need-bd)}
+  .tag.twice{color:#5a4a8a;background:#f0ecf9;border:1px solid #ddd5f0}
+  .tag.unnamed{color:#8a4a2e;background:#fbf0ea;border:1px solid #eed9cd}
+  .card .what{font-size:14px;line-height:1.45;margin:0 0 9px}
+  .card .what q{font-style:italic;color:var(--ink-soft)}
+  .card .due{font-size:12.5px;color:var(--ink-soft);margin:0 0 10px;display:flex;gap:6px;align-items:flex-start}
+  .card .due b{color:var(--ink)}
+  .card .due .dash{color:var(--ink-faint)}
+
+  .checks{border-top:1px solid var(--rule);padding-top:9px;margin-bottom:9px}
+  .checks summary{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-faint);cursor:pointer;list-style:none;display:flex;align-items:center;gap:7px}
+  .checks summary::-webkit-details-marker{display:none}
+  .checks summary:before{content:"+";font-size:12px;color:var(--ink-soft);border:1px solid var(--rule-strong);border-radius:4px;width:15px;height:15px;display:flex;align-items:center;justify-content:center;background:#fff}
+  .checks[open] summary:before{content:"–"}
+  .chk{display:grid;grid-template-columns:74px 1fr;gap:9px;padding:7px 0 0;font-size:12.5px;line-height:1.5}
+  .chk dt{font-size:10px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-faint);padding-top:2px}
+  .chk dd{margin:0;color:var(--ink-soft)}
+  .chk dd b{color:var(--ink);font-weight:600}
+  .chk dd em{font-style:italic;color:var(--ink)}
+
+  .draft{border-top:1px solid var(--rule);padding-top:10px}
+  .draft-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .draft-head span{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-faint)}
+  .tones{margin-left:auto;display:flex;border:1px solid var(--rule-strong);border-radius:7px;overflow:hidden;background:#fff}
+  .tones button{font:inherit;font-size:11.5px;padding:4px 9px;border:0;background:#fff;color:var(--ink-soft);cursor:pointer}
+  .tones button.on{background:var(--ink);color:#fff}
+  .draft-body{margin:9px 0 0;background:#fbf9f4;border:1px solid var(--rule);border-left:3px solid var(--wine);border-radius:0 8px 8px 0;padding:11px 13px;font-size:13.5px;line-height:1.62;white-space:pre-wrap;color:var(--ink)}
+  .draft-foot{display:flex;align-items:center;gap:10px;margin-top:9px;flex-wrap:wrap}
+  .approve{font:inherit;font-size:13px;font-weight:600;background:#fff;color:var(--wine);border:1.5px solid var(--wine);border-radius:8px;padding:8px 14px;cursor:pointer}
+  .approve:hover{background:var(--wine);color:#fff}
+  .approve[disabled]{opacity:.45;cursor:not-allowed}
+  .draft-foot .quiet{font-size:11.5px;color:var(--ink-faint)}
+  .card.open .draft{display:block}
+
+  .stamp{position:absolute;top:10px;right:10px;transform:rotate(-7deg);border:2px solid var(--chased);color:var(--chased);border-radius:5px;font-size:9.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;padding:3px 7px;background:#fbfaf7;opacity:.92}
+  .logline{margin:9px 0 0;font-size:11.5px;color:var(--ink-faint);border-top:1px dashed var(--rule-strong);padding-top:8px}
+
+  .leftout{margin-top:24px;border:1px solid var(--left-bd);background:var(--left-bg);border-radius:12px;padding:14px 16px}
+  .leftout h3{margin:0 0 3px;font-family:var(--serif);font-size:16px}
+  .leftout .sub{margin:0 0 10px;font-size:12.5px;color:var(--ink-soft)}
+  .lo{display:grid;grid-template-columns:1fr auto;gap:10px;padding:9px 0;border-top:1px solid #e6e1d8;align-items:start}
+  .lo:first-of-type{border-top:0}
+  .lo p{margin:0;font-size:13px;color:var(--ink-soft);line-height:1.5}
+  .lo p b{color:var(--ink);font-weight:600}
+  .lo .why{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:#6b6560;background:#fff;border:1px solid #ded8cf;border-radius:999px;padding:3px 9px;white-space:nowrap}
+
+  .foot{margin-top:26px;border-top:1px solid var(--rule-strong);padding-top:14px;display:grid;grid-template-columns:1fr auto;gap:18px;font-size:12.5px;color:var(--ink-faint);line-height:1.65}
+  .foot b{color:var(--ink-soft)}
+  .toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,14px);background:var(--ink);color:#fff;font-size:13px;padding:10px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:all .22s ease;z-index:60;max-width:92vw;text-align:center}
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+  @media (max-width:1000px){
+    .intro{grid-template-columns:1fr;gap:14px;align-items:start}
+    .board{grid-template-columns:1fr 1fr}
+    .col.chased{grid-column:1 / -1}
+    .how-grid{grid-template-columns:1fr}
+  }
+  @media (max-width:720px){
+    .wrap{padding:0 14px 48px}
+    .top-inner{padding:11px 14px}
+    .brand b{font-size:17px}
+    .intro{padding:18px 0 12px}
+    .intake{grid-template-columns:1fr}
+    textarea{min-height:170px;font-size:12px}
+    .board{grid-template-columns:1fr}
+    .col.chased{grid-column:auto}
+    .stats{flex-wrap:wrap}
+    .stat{flex:1 1 50%;padding:10px 12px;border-bottom:1px solid var(--rule)}
+    .stat:nth-child(2n){border-right:0}
+    .stat:nth-child(3),.stat:nth-child(4){border-bottom:0}
+    .stat b{font-size:22px}
+    .bar .note{margin-left:0;width:100%}
+    .foot{grid-template-columns:1fr}
+    .chk{grid-template-columns:1fr;gap:2px}
+    .lo{grid-template-columns:1fr}
+    .lo .why{justify-self:start}
+    .draft-body{font-size:13px}
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-inner">
+    <svg class="mark" viewBox="0 0 40 40" aria-hidden="true">
+      <rect x="2.5" y="2.5" width="35" height="35" rx="8" fill="#fff" stroke="#7a3b2e" stroke-width="2"/>
+      <path d="M12 20.5l5 5 11-12" fill="none" stroke="#7a3b2e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <div class="brand">
+      <b>Promise Keeper</b>
+      <span>Every promise in the room, with a date on it</span>
+    </div>
+    <div class="top-right">
+      <span class="badge demo">Demo build · invented data</span>
+      <button class="ghost-btn" id="resetBtn" type="button">Start over</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <section class="intro">
+    <div>
+      <div class="kicker">Meeting transcript + message thread in, a list of what was actually promised out</div>
+      <h1>Everyone agreed to something. Only some of it has a day on it.</h1>
+      <p>Paste a messy meeting transcript and the thread that came after it. Promise Keeper pulls out every commitment, says who owns it, and separates the ones with a real date from the ones that only sound like they have one. Then it drafts the chase, quoting the promise back word for word. Nothing sends unless you approve it.</p>
+    </div>
+    <div class="meta">
+      <div><b>Sample:</b> Haveli Coffee Roasters, one weekly ops meeting and an evening thread. Five invented people, six promises, three lines left out on purpose.</div>
+      <div><b>Nothing leaves this page.</b> No server, no key, no internet needed. Open the file and it runs.</div>
+    </div>
+  </section>
+
+  <section class="how" id="how">
+    <div class="how-head" id="howHead" role="button" tabindex="0" aria-expanded="false">
+      <b>How this works, part by part</b>
+      <span>eleven parts, plain language</span>
+      <span class="chev" id="howChev">Read it</span>
+    </div>
+    <div class="how-body">
+      <div class="how-grid">
+        <div class="how-part"><h4><i>1</i>What it is</h4><p>One page that reads what was said in a meeting and in the messages after it, and turns the commitments into a list you can work through. It is a demo on invented data, so you can click anything without consequences.</p></div>
+        <div class="how-part"><h4><i>2</i>The two boxes</h4><p>Left is the meeting transcript. Right is the thread that followed, the place where half the promises actually get made. Both are editable. Paste your own text into either and press <em>Read it</em>.</p></div>
+        <div class="how-part"><h4><i>3</i>How it finds a promise</h4><p>Only when a named person commits to a task: "I'll", "I will", "I'm going to", "let me". A request ("can you send…"), a maybe ("I'll try", "I might") and a line with no name on it ("someone should…") are not promises. They go to <em>Left out</em> with the reason, so nothing disappears quietly.</p></div>
+        <div class="how-part"><h4><i>4</i>The date rule</h4><p>A promise is dated only if it names one day you could put in a calendar: "by Thursday", "on the 18th", "end of day Friday". A window ("next week"), a feeling ("soon", "ASAP") and a condition ("once it's closed") are not dates, and the card says what each one leaves open.</p></div>
+        <div class="how-part"><h4><i>5</i>The left-outs</h4><p>Every rejected line is listed with one of four reasons: it was a request, it was a maybe, it had no name on it, or it was not a commitment at all. If the list is longer than the board, that is the point: most meetings are mostly not-promises.</p></div>
+        <div class="how-part"><h4><i>6</i>The board</h4><p>Three columns. <em>Needs a date</em> is everything that cannot be chased yet. <em>Ready to chase</em> has a day on it. <em>Chased</em> is what you have approved and sent in this demo session.</p></div>
+        <div class="how-part"><h4><i>7</i>How it read this</h4><p>Every card opens to four checks: the signal that made it a promise, what exactly was promised, the date check, and the verdict. The reasoning is on the screen, not hidden behind a score.</p></div>
+        <div class="how-part"><h4><i>8</i>The draft</h4><p>The chase message quotes the promise back word for word, then makes exactly one ask: give me the day, or is it still on. <em>Gentle</em> and <em>Direct</em> change the tone only, never the facts.</p></div>
+        <div class="how-part"><h4><i>9</i>The approval gate</h4><p>Approve and send is the only action on the page. It stamps the card with the date, moves it to Chased and writes a log line. In this demo the stamp is the whole effect: nothing leaves the page.</p></div>
+        <div class="how-part"><h4><i>10</i>What it does not do</h4><p>It does not guess a date that was never said, it does not invent an owner for "someone", and it does not chase anything it cannot quote back. It also does not decide whether a promise is important. That is your call.</p></div>
+        <div class="how-part"><h4><i>11</i>The 60-second version</h4><p>Open it, look at the two vague cards in <em>Needs a date</em>, open <em>How it read this</em> on one of them, read the draft, press approve. The line for the clip: "It doesn't chase everything. It chases what has a day on it."</p></div>
+      </div>
+      <div class="how-note">Dates are worked out from the day you open the file, so the demo never goes stale. The sample is invented: no real client, no real company, no real prices.</div>
+    </div>
+  </section>
+
+  <section class="intake" aria-label="Input">
+    <div class="box">
+      <div class="box-top">
+        <span class="srcpill m">Meeting</span>
+        <h3>Transcript</h3>
+        <span class="hint" id="mHint">—</span>
+      </div>
+      <textarea id="meeting" spellcheck="false" aria-label="Meeting transcript"></textarea>
+    </div>
+    <div class="box">
+      <div class="box-top">
+        <span class="srcpill t">Thread</span>
+        <h3>Messages after the meeting</h3>
+        <span class="hint" id="tHint">—</span>
+      </div>
+      <textarea id="thread" spellcheck="false" aria-label="Message thread"></textarea>
+    </div>
+  </section>
+
+  <div class="bar">
+    <button class="btn" id="readBtn" type="button">Read it</button>
+    <button class="ghost-btn" id="sampleBtn" type="button">Load the sample again</button>
+    <span class="note" id="readNote">Reading the sample on open.</span>
+  </div>
+
+  <section class="stats" aria-label="Counts">
+    <div class="stat"><b id="sPromises">0</b><span>Promises found</span></div>
+    <div class="stat need"><b id="sNeed">0</b><span>Need a date</span></div>
+    <div class="stat"><b id="sReady">0</b><span>Ready to chase</span></div>
+    <div class="stat left"><b id="sLeft">0</b><span>Left out</span></div>
+  </section>
+
+  <section class="board" aria-label="Board">
+    <div class="col need">
+      <div class="col-head"><h2>Needs a date</h2><span class="n" id="nNeed">0</span></div>
+      <div id="colNeed"></div>
+    </div>
+    <div class="col ready">
+      <div class="col-head"><h2>Ready to chase</h2><span class="n" id="nReady">0</span></div>
+      <div id="colReady"></div>
+    </div>
+    <div class="col chased">
+      <div class="col-head"><h2>Chased</h2><span class="n" id="nChased">0</span></div>
+      <div id="colChased"></div>
+    </div>
+  </section>
+
+  <section class="leftout" aria-label="Left out">
+    <h3>Left out, and why</h3>
+    <p class="sub">Lines that looked like work but were not a promise with a name on it. They are here so you can see the judgement, not just the output.</p>
+    <div id="leftList"></div>
+  </section>
+
+  <div class="foot">
+    <div><b>The rule this page runs on:</b> a promise needs a named person, a commitment they made in their own words, and a date you could put in a calendar. If any of the three is missing, the card says which one, and the promise cannot be chased until it has one.</div>
+    <div>Promise Keeper · demo build · invented company and people</div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+'use strict';
+
+/* ---------- dates ---------- */
+var DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+var DOWL=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+var MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function midnight(d){return new Date(d.getFullYear(),d.getMonth(),d.getDate());}
+function addDays(d,n){var x=midnight(d);x.setDate(x.getDate()+n);return x;}
+function fmt(d){return DOW[d.getDay()]+' '+d.getDate()+' '+MON[d.getMonth()];}
+function fmtLong(d){return DOWL[d.getDay()]+' '+d.getDate()+' '+MON[d.getMonth()];}
+function sameDay(a,b){return a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();}
+var TODAY=midnight(new Date());
+var MEETING=addDays(TODAY, -((TODAY.getDay()+6)%7));   // most recent Monday
+function nextWeekday(idx, base){
+  var diff=(idx-base.getDay()+7)%7;
+  return addDays(base,diff);
+}
+function monthDay(n){
+  var y=TODAY.getFullYear(), m=TODAY.getMonth();
+  if(n < TODAY.getDate()){ m+=1; }
+  return new Date(y,m,n);
+}
+
+/* ---------- sample data (invented) ---------- */
+var SAMPLE_MEETING = [
+'[Mon 10:02] Naina: Ten minutes, standing up. Dev, the wholesale sheet.',
+'[Mon 10:02] Dev: It is a mess since we added the second roastery. Three tabs, two of them old.',
+'[Mon 10:03] Naina: Can you get me a clean version this week?',
+'[Mon 10:03] Dev: I will send the cleaned sheet by Thursday.',
+'[Mon 10:04] Meera: Café Atria asked for a price list for the three blends again.',
+'[Mon 10:04] Meera: I will get that over soon.',
+'[Mon 10:05] Faraz: The GST portal was down yesterday, so I am behind on the reconciliation.',
+'[Mon 10:06] Faraz: I will finish the reconciliation by the 22nd.',
+'[Mon 10:07] Naina: Someone should really chase the packaging supplier, it has been two weeks.',
+'[Mon 10:08] Rhea: I am going to have the December menu cards designed by end of day Friday.',
+'[Mon 10:09] Dev: I will share the sheet once it is closed.',
+'[Mon 10:11] Rhea: I will try to get the Instagram grid up to date.',
+'[Mon 10:12] Naina: Right. Good. That is it.'
+].join('\n');
+
+var SAMPLE_THREAD = [
+'[Mon 19:40] Meera: Dev, the wholesale sheet. Atria is asking again.',
+'[Mon 19:41] Dev: I will share the sheet once it is closed.',
+'[Mon 19:53] Rhea: I will sort the tasting cups by Friday morning.',
+'[Mon 19:54] Faraz: The green bean invoice still needs a check.',
+'[Mon 20:05] Meera: Thanks all.'
+].join('\n');
+
+/* ---------- parse ---------- */
+var LINE=/^\s*\[([^\]]+)\]\s*([^:]{1,40}):\s*(.*)$/;
+var MAYBE=/\b(i'?ll try|i will try|i'?ll see if|i will see if|i might|i may|i'?ll probably|i will probably|i think i can|hopefully i)\b/i;
+var REQUEST=/\b(can|could|would|will) you\b|\bcan (we|i) get\b|^\s*please\b/i;
+var NONAME=/\b(someone|somebody|anyone|we|people|nobody)\s+(should|needs? to|must|ought|has to)\b/i;
+var PROMISE=/\b(i'?ll|i will|i am going to|i'?m going to|i'?m gonna|let me)\b/i;
+var WORKISH=/\b(i'?ll|i will|i am going to|i'?m going to|i might|i may|let me|can you|could you|someone should|we should|should|needs? to)\b/i;
+
+function sentences(s){
+  return s.split(/(?<=[.!?])\s+/).map(function(x){return x.trim();}).filter(Boolean);
+}
+function clean(s){
+  return s.replace(/\s+/g,' ').replace(/[.]+$/,'').trim();
+}
+function norm(s){
+  return clean(s).toLowerCase().replace(/[^a-z0-9 ]/g,'');
+}
+function cap(s){ return s.charAt(0).toUpperCase()+s.slice(1); }
+function initials(name){
+  var p=name.trim().split(/\s+/);
+  return (p[0][0]+(p[1]?p[1][0]:'')).toUpperCase();
+}
+function firstName(name){ return name.trim().split(/\s+/)[0]; }
+
+function readLines(text, source){
+  var out=[], cur=null;
+  text.split(/\r?\n/).forEach(function(raw){
+    var line=raw.trim();
+    if(!line) return;
+    var m=line.match(LINE);
+    if(!m) m=line.match(/^(\d{1,2}[:.]\d{2}(?::\d{2})?(?:\s*[ap]\.?m\.?)?)\s+([^:]{1,40}):\s*(.*)$/i);
+    if(m){ cur={time:m[1].trim(), who:m[2].trim(), text:m[3].trim(), source:source}; out.push(cur); return; }
+    m=line.match(/^([A-Z][\w'\u2019.\-]*(?:\s+[A-Z][\w'\u2019.\-]*){0,2})\s*:\s*(.*)$/);
+    if(m){ cur={time:'', who:m[1].trim(), text:m[2].trim(), source:source}; out.push(cur); return; }
+    if(cur){ cur.text += ' ' + line; }
+    else { cur={time:'', who:'Unnamed speaker', text:line, source:source}; out.push(cur); }
+  });
+  return out;
+}
+
+function classifyDate(text){
+  var t=' '+text.toLowerCase()+' ';
+  var m;
+  // 1. a named day
+  for(var i=0;i<7;i++){
+    if(new RegExp('\\b'+DOWL[i].toLowerCase()+'\\b').test(t)){
+      var d=nextWeekday(i,TODAY);
+      var part=/morning/.test(t)?', morning':(/afternoon/.test(t)?', afternoon':(/evening/.test(t)?', evening':''));
+      return {kind:'day', when:d, label:fmt(d)+part,
+        explain:'A named day: <b>'+DOWL[i]+'</b>. Worked out from today, that is <b>'+fmt(d)+part+'</b>. One day you could put in a calendar.'};
+    }
+  }
+  if(/\btomorrow\b/.test(t)){ var tm=addDays(TODAY,1); return {kind:'day',when:tm,label:fmt(tm),explain:'A named day: <b>tomorrow</b>, which is <b>'+fmt(tm)+'</b>.'}; }
+  if(/\b(today|tonight)\b/.test(t)){ return {kind:'day',when:TODAY,label:fmt(TODAY),explain:'A named day: <b>today</b>, <b>'+fmt(TODAY)+'</b>.'}; }
+  if((m=t.match(/\b(\d{1,2})(?:st|nd|rd|th)\b/))){
+    var n=parseInt(m[1],10);
+    if(n>=1&&n<=31){
+      var md=monthDay(n);
+      return {kind:'day',when:md,label:fmt(md),explain:'A named date: <b>the '+m[1]+'</b>, which is <b>'+fmt(md)+'</b> once worked out from today.'};
+    }
+  }
+  // 2. a condition
+  if(/\b(once|as soon as|after|when)\b/.test(t)){
+    var cond=(text.match(/\b(once[^.,]*|as soon as[^.,]*|after[^.,]*|when[^.,]*)/i)||[''])[0];
+    return {kind:'condition', when:null, label:'no day', short:'a condition, not a day', cond:cond.trim(),
+      explain:'A condition, not a date: <em>"'+cond.trim()+'"</em>. The day is whatever that turns out to be, and the line never says when that is.'};
+  }
+  // 3. a window
+  if((m=t.match(/\b(next week|this week|next month|this month|in a few days|sometime|the coming week)\b/))){
+    var w=m[1];
+    var start, end, note;
+    if(/week/.test(w)){
+      var monday = /next/.test(w) ? addDays(MEETING,7) : MEETING;
+      start = monday; end = addDays(monday,6);
+      note = cap(w)+' is <b>'+fmt(start)+' to '+fmt(end)+'</b>. Five working days, no day named.';
+    } else {
+      start = new Date(TODAY.getFullYear(),TODAY.getMonth()+(/next/.test(w)?1:0),1);
+      end = new Date(start.getFullYear(),start.getMonth()+1,0);
+      note = cap(w)+' is <b>'+fmt(start)+' to '+fmt(end)+'</b>. A whole month is not a day.';
+    }
+    return {kind:'window', when:null, label:'a window', short:'a window, not a day', window:w, start:start, end:end,
+      explain:'A window, not a day: <em>'+w+'</em>. '+note};
+  }
+  // 4. a feeling
+  if((m=t.match(/\b(soon|asap|shortly|at some point|when i can|later|in a bit|as early as i can)\b/))){
+    return {kind:'feeling', when:null, label:'no day', short:'\u201c'+m[1]+'\u201d is a feeling, not a day', word:m[1],
+      explain:'A feeling, not a date: <em>"'+m[1]+'"</em>. It leaves open both which day and how late is late, so there is nothing to chase against.'};
+  }
+  // 5. nothing
+  return {kind:'none', when:null, label:'no date', short:'no date in the line',
+    explain:'No date of any kind in the line: no day, no window, no condition.'};
+}
+
+function findPromises(text, source, results, leftOut){
+  readLines(text, source).forEach(function(line){
+    sentences(line.text).forEach(function(s){
+      var s2=clean(s);
+      if(!s2) return;
+      if(!WORKISH.test(s2) && !/^[^.!?]*\?$/.test(s)) return;   // skip filler
+      if(NONAME.test(s2)){
+        leftOut.push({who:line.who, text:s2, why:'no name on it', because:'"'+ (s2.match(/\b(someone|somebody|anyone|we|people|nobody)\b/i)||[''])[0] +'" has no single owner, so there is nobody to chase.'});
+        return;
+      }
+      if(MAYBE.test(s2)){
+        leftOut.push({who:line.who, text:s2, why:'a maybe', because:'"'+ (s2.match(/\b(i'?ll try|i will try|i'?ll see if|i will see if|i might|i may|i'?ll probably|i will probably|i think i can|hopefully i)\b/i)||[''])[0] +'" is not a commitment. It is a person leaving themselves a way out.'});
+        return;
+      }
+      if(REQUEST.test(s2) || /\?\s*$/.test(s2)){
+        leftOut.push({who:line.who, text:s2, why:'a request', because:'It asks someone else for something. The asker is not promising anything.'});
+        return;
+      }
+      if(!PROMISE.test(s2)) return;
+      if(/^unnamed/i.test(line.who)){
+        leftOut.push({who:line.who, text:s2, why:'no name on it', because:'The line has no speaker attached, so there is nobody to chase.'});
+        return;
+      }
+      var task=s2.replace(/^.*?\b(i'?ll|i will|i am going to|i'?m going to|i'?m gonna|let me)\b\s*/i,'');
+      task=clean(task);
+      var pron=task.match(/^(that|this|it|those|these|them|him|her|there)\b/i) ||
+               task.match(/^(get|send|share|sort|finish|do|handle|check|look at|deal with|put|fix|give)\s+(that|this|it|those|these)\b/i);
+      var d=classifyDate(s2);
+      results.push({
+        who:line.who, first:firstName(line.who), source:line.source, time:line.time,
+        raw:s2, task:cap(task), taskLower:task, pron:pron?pron[1].toLowerCase():null,
+        date:d, key:firstName(line.who)+'|'+norm(s2)
+      });
+    });
+  });
+}
+
+/* ---------- state ---------- */
+var state={cards:[], left:[], chased:{}, tone:{}};
+
+function esc(s){
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function meetingLabel(source, time){
+  if(!time) return (source==='meeting' ? 'Monday' : 'Monday evening');
+  return (source==='meeting' ? 'Monday, '+time : 'Monday evening, '+time);
+}
+
+function draftFor(p, tone){
+  var direct = tone==='direct';
+  var where = (p.source==='meeting' ? 'in Monday\u2019s meeting' : 'in Monday\u2019s thread');
+  var quote = p.raw.replace(/[.]+$/,'');
+  var name = p.first;
+  var when = (p.date.kind==='day') ? p.date.label : '';
+  if(p.date.kind==='day'){
+    if(direct){
+      return name+' \u2014 '+where+' you said: \u201c'+quote+'.\u201d\n\nThat is '+when+'. Still on? If not, what is the new day?';
+    }
+    return 'Hi '+name+' \u2014 '+where+' you said: \u201c'+quote+'.\u201d\n\nThat is '+when+'. Is it still on? If it has slipped, just tell me the new day and I will put it against it.';
+  }
+  if(p.date.kind==='condition'){
+    if(direct){
+      return name+' \u2014 '+where+' you said: \u201c'+quote+'.\u201d\n\nThere is no day in that. When do you expect it to be done?';
+    }
+    return 'Hi '+name+' \u2014 '+where+' you said: \u201c'+quote+'.\u201d\n\nI do not have a day for that one, so I cannot put it anywhere yet. When do you expect it to be done?';
+  }
+  if(direct){
+    return name+' \u2014 '+where+' you said: \u201c'+quote+'.\u201d\n\nNo day in that. What day should I put against it?';
+  }
+  return 'Hi '+name+' \u2014 '+where+' you said: \u201c'+quote+'.\u201d\n\nI do not have a day for that one yet, so there is nothing to hold you to. Which day should I put against it?';
+}
+
+function tagsFor(p){
+  var t='';
+  if(p.date.kind==='day'){ t+='<span class="tag dated">Dated</span>'; }
+  else { t+='<span class="tag undated">Needs a date</span>'; }
+  if(p.saidTwice){ t+='<span class="tag twice">Said twice</span>'; }
+  if(p.pron){ t+='<span class="tag unnamed">What is \u201c'+esc(p.pron)+'\u201d?</span>'; }
+  return t;
+}
+
+function checksFor(p){
+  var signal = '\u201c'+(p.raw.match(/\b(i'?ll|i will|i am going to|i'?m going to|let me)\b/i)||['I\u2019ll'])[0]+'\u201d with a task attached, said by <b>'+esc(p.who)+'</b>, who is named in the line.';
+  var what = '<b>'+esc(p.task)+'</b>.';
+  if(p.pron){
+    what += ' The object is <em>\u201c'+esc(p.pron)+'\u201d</em>, and the line never says what \u201c'+esc(p.pron)+'\u201d is.';
+  }
+  var verdict;
+  if(p.date.kind==='day'){
+    verdict = '<b>Dated.</b> '+esc(p.date.label)+'. It can be chased.';
+  } else {
+    verdict = '<b>Needs a date.</b> It cannot be chased until '+esc(p.first)+' gives one.';
+  }
+  var twice = p.saidTwice ? '<dt>Repeat</dt><dd>The same promise was made again '+esc(p.saidTwice)+'. The two are merged here, and the repeat is treated as a nudge, not a second promise.</dd>' : '';
+  return '<dl class="chk"><dt>Signal</dt><dd>'+signal+'</dd></dl>'+
+         '<dl class="chk"><dt>What</dt><dd>'+what+'</dd></dl>'+
+         '<dl class="chk"><dt>Date check</dt><dd>'+p.date.explain+'</dd></dl>'+
+         '<dl class="chk"><dt>Verdict</dt><dd>'+verdict+'</dd></dl>'+
+         (twice?'<dl class="chk">'+twice+'</dl>':'');
+}
+
+function cardHTML(p, i, mode){
+  var chased = state.chased[p.id];
+  var tone = state.tone[p.id] || 'gentle';
+  var stamp = chased ? '<div class="stamp">Chased '+fmt(TODAY).replace(/^\w+ /,'')+'</div>' : '';
+  var due = '';
+  if(p.date.kind==='day'){
+    due = '<p class="due"><span>\u2192</span><span><b>'+esc(p.date.label)+'</b> <span class="dash">\u00b7</span> named day</span></p>';
+  } else {
+    due = '<p class="due"><span>\u2192</span><span><b>No day</b> <span class="dash">\u00b7</span> '+esc(p.date.short||'no date in the line')+'</span></p>';
+  }
+  var draft = '';
+  if(!chased){
+    draft = '<div class="draft">'+
+      '<div class="draft-head"><span>Chase draft</span>'+
+        '<div class="tones" data-id="'+p.id+'">'+
+          '<button type="button" data-tone="gentle" class="'+(tone==='gentle'?'on':'')+'">Gentle</button>'+
+          '<button type="button" data-tone="direct" class="'+(tone==='direct'?'on':'')+'">Direct</button>'+
+        '</div></div>'+
+      '<div class="draft-body">'+esc(draftFor(p,tone))+'</div>'+
+      '<div class="draft-foot"><button class="approve" type="button" data-approve="'+p.id+'">Approve and send</button>'+
+      '<span class="quiet">Nothing is sent from this page. In the demo the stamp is the whole effect.</span></div>'+
+    '</div>';
+  }
+  var log = chased ? '<p class="logline">Approved at '+chased+'. Card stamped, moved to Chased, nothing left the page.</p>' : '';
+  return '<div class="card'+(chased?' was-chased open':'')+'" data-card="'+p.id+'">'+stamp+
+    '<div class="who"><span class="avatar">'+esc(initials(p.who))+'</span><b>'+esc(p.who)+'</b>'+
+      '<span class="when">'+esc(meetingLabel(p.source,p.time))+'</span>'+tagsFor(p)+'</div>'+
+    '<p class="what"><q>'+esc(p.raw)+'</q></p>'+
+    due+
+    '<details class="checks"><summary>How it read this</summary>'+checksFor(p)+'</details>'+
+    draft + log +
+  '</div>';
+}
+
+function render(){
+  var need=[], ready=[], chased=[];
+  state.cards.forEach(function(p){
+    if(state.chased[p.id]) chased.push(p);
+    else if(p.date.kind==='day') ready.push(p);
+    else need.push(p);
+  });
+  var fill=function(el, list, emptyMsg){
+    el.innerHTML = list.length ? list.map(function(p,i){ return cardHTML(p,i); }).join('') :
+      '<p class="empty">'+emptyMsg+'</p>';
+  };
+  fill(document.getElementById('colNeed'), need, 'Nothing waiting on a date. Every promise here has a day on it.');
+  fill(document.getElementById('colReady'), ready, 'Nothing ready to chase yet. Give the ones on the left a date first.');
+  fill(document.getElementById('colChased'), chased, 'Nothing chased yet. Approve a draft and it lands here.');
+
+  document.getElementById('sPromises').textContent = state.cards.length;
+  document.getElementById('sNeed').textContent = need.length;
+  document.getElementById('sReady').textContent = ready.length;
+  document.getElementById('sLeft').textContent = state.left.length;
+  document.getElementById('nNeed').textContent = need.length;
+  document.getElementById('nReady').textContent = ready.length;
+  document.getElementById('nChased').textContent = chased.length;
+
+  var ll=document.getElementById('leftList');
+  ll.innerHTML = state.left.length ? state.left.map(function(o){
+    return '<div class="lo"><p><b>'+esc(o.who)+':</b> \u201c'+esc(o.text)+'\u201d<br><span style="color:var(--ink-faint)">'+esc(o.because)+'</span></p>'+
+      '<span class="why">'+esc(o.why)+'</span></div>';
+  }).join('') : '<p class="empty" style="padding:6px 0 0">Nothing left out. Every line that looked like work was a promise with a name on it.</p>';
+}
+
+/* ---------- reading ---------- */
+function readIt(silent){
+  var m=document.getElementById('meeting').value;
+  var t=document.getElementById('thread').value;
+  var cards=[], left=[];
+  findPromises(m,'meeting',cards,left);
+  findPromises(t,'thread',cards,left);
+
+  // merge a promise said again in the thread
+  var byKey={};
+  cards = cards.filter(function(p){
+    if(byKey[p.key]){
+      var first=byKey[p.key];
+      first.saidTwice = (first.source==='meeting'?'in the thread at '+p.time:'again at '+p.time);
+      return false;
+    }
+    byKey[p.key]=p; return true;
+  });
+  cards.forEach(function(p,i){ p.id='c'+i; if(!state.tone[p.id]) state.tone[p.id]='gentle'; });
+
+  state.cards=cards; state.left=left;
+  // keep only chase state for cards that still exist
+  var keep={}; cards.forEach(function(p){ if(state.chased[p.id]) keep[p.id]=state.chased[p.id]; });
+  state.chased=keep;
+
+  var mLines=readLines(m,'meeting').length, tLines=readLines(t,'thread').length;
+  document.getElementById('mHint').textContent = mLines ? mLines+' lines' : 'empty';
+  document.getElementById('tHint').textContent = tLines ? tLines+' lines' : 'empty';
+
+  render();
+
+  var note=document.getElementById('readNote');
+  if(!cards.length){
+    note.textContent='Read '+mLines+' '+(mLines===1?'line':'lines')+'. No promises in that.';
+    toast('No promises in that. Every line was a question, a maybe, or had no name on it.');
+  } else if(!silent){
+    note.textContent='Read '+(mLines+tLines)+' lines: '+cards.length+' promises, '+left.length+' left out.';
+  } else {
+    note.textContent='Read '+(mLines+tLines)+' lines: '+cards.length+' promises, '+left.length+' left out.';
+  }
+}
+
+/* ---------- ui ---------- */
+var toastEl=document.getElementById('toast'), toastT=null;
+function toast(msg){
+  toastEl.textContent=msg; toastEl.classList.add('on');
+  clearTimeout(toastT);
+  toastT=setTimeout(function(){ toastEl.classList.remove('on'); }, 4200);
+}
+
+document.addEventListener('click', function(e){
+  var tone=e.target.closest('.tones button');
+  if(tone){
+    var id=tone.closest('.tones').dataset.id;
+    state.tone[id]=tone.dataset.tone;
+    var card=tone.closest('.card');
+    var p=state.cards.filter(function(x){return x.id===id;})[0];
+    card.querySelector('.draft-body').textContent=draftFor(p,state.tone[id]);
+    card.querySelectorAll('.tones button').forEach(function(b){ b.classList.toggle('on', b===tone); });
+    return;
+  }
+  var ap=e.target.closest('[data-approve]');
+  if(ap){
+    var pid=ap.dataset.approve;
+    var now=new Date();
+    state.chased[pid]=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+    render();
+    toast('Approved and stamped. In this demo nothing was sent anywhere.');
+    return;
+  }
+  var head=e.target.closest('#howHead');
+  if(head){
+    var how=document.getElementById('how');
+    var open=!how.classList.contains('open');
+    how.classList.toggle('open',open);
+    head.setAttribute('aria-expanded',String(open));
+    document.getElementById('howChev').textContent=open?'Hide it':'Read it';
+  }
+});
+document.getElementById('howHead').addEventListener('keydown',function(e){
+  if(e.key==='Enter'||e.key===' '){ e.preventDefault(); this.click(); }
+});
+document.getElementById('readBtn').addEventListener('click',function(){ readIt(false); });
+document.getElementById('sampleBtn').addEventListener('click',function(){
+  document.getElementById('meeting').value=SAMPLE_MEETING;
+  document.getElementById('thread').value=SAMPLE_THREAD;
+  state.chased={}; state.tone={};
+  readIt(false);
+  toast('Sample loaded again.');
+});
+document.getElementById('resetBtn').addEventListener('click',function(){
+  document.getElementById('meeting').value=SAMPLE_MEETING;
+  document.getElementById('thread').value=SAMPLE_THREAD;
+  state.chased={}; state.tone={};
+  readIt(true);
+  toast('Back to the start.');
+});
+
+/* ---------- start ---------- */
+document.getElementById('meeting').value=SAMPLE_MEETING;
+document.getElementById('thread').value=SAMPLE_THREAD;
+readIt(true);
+})();
+</script>
+</body>
+</html>
