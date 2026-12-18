@@ -4,6 +4,8 @@ Turns a messy meeting transcript and the message thread that follows it into a l
 
 Open `index.html` in a browser. That is the whole install: one self-contained file, no build step, no server, no dependencies, no network calls.
 
+Live copy, if you just want to click it: https://tanushreegargwork-cpu.github.io/promise-keeper/
+
 ## What it does
 
 - Paste a meeting transcript on the left and the chat thread that followed on the right, or use the built-in sample.
